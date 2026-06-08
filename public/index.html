@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>小红书爆款文案生成器 - AI一键生成</title>
+
+<!-- PWA Meta -->
+<meta name="theme-color" content="#ff5e7a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="文案生成器">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, #ff6b6b 0%, #ff8e53 30%, #ff5e7a 60%, #c44dff 100%);
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .container { max-width: 500px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 24px 0 16px;
+    color: #fff;
+  }
+  .header .icon { font-size: 48px; margin-bottom: 8px; }
+  .header h1 { font-size: 26px; font-weight: 800; text-shadow: 0 2px 4px rgba(0,0,0,0.15); }
+  .header p { font-size: 14px; opacity: 0.9; margin-top: 4px; }
+
+  /* Card */
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 12px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+  }
+
+  /* Inputs */
+  .form-group { margin-bottom: 14px; }
+  .form-group label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 6px;
+  }
+  .form-group label .emoji { margin-right: 4px; }
+  .form-group input, .form-group textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid #f0f0f0;
+    border-radius: 12px;
+    font-size: 15px;
+    font-family: inherit;
+    transition: border-color 0.2s;
+    background: #fafafa;
+    resize: vertical;
+  }
+  .form-group input:focus, .form-group textarea:focus {
+    outline: none;
+    border-color: #ff5e7a;
+    background: #fff;
+  }
+  .form-group textarea { min-height: 60px; }
+
+  /* Templates */
+  .template-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .template-btn {
+    flex: 1 1 auto;
+    padding: 8px 12px;
+    border: 2px solid #f0f0f0;
+    border-radius: 20px;
+    background: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+    color: #666;
+  }
+  .template-btn:hover { border-color: #ff8e53; color: #ff5e7a; }
+  .template-btn.active {
+    background: linear-gradient(135deg, #ff6b6b, #ff5e7a);
+    color: #fff;
+    border-color: transparent;
+    font-weight: 600;
+  }
+
+  /* Button */
+  .generate-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #ff6b6b, #ff5e7a);
+    color: #fff;
+    border: none;
+    border-radius: 16px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 16px rgba(255,94,122,0.4);
+    margin-top: 4px;
+  }
+  .generate-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255,94,122,0.5); }
+  .generate-btn:active { transform: scale(0.97); }
+  .generate-btn:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Loading */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 20px;
+    color: #999;
+  }
+  .loading.show { display: block; }
+  .spinner {
+    display: inline-block;
+    width: 28px; height: 28px;
+    border: 3px solid #f0f0f0;
+    border-top-color: #ff5e7a;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Result */
+  .result-card {
+    display: none;
+    background: #fff;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+  }
+  .result-card.show { display: block; }
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f5f5f5;
+  }
+  .result-header h3 { font-size: 16px; color: #333; }
+  .copy-btn {
+    padding: 8px 16px;
+    background: #333;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { background: #ff5e7a; }
+  .copy-btn.copied { background: #4CAF50; }
+  .result-content {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #333;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* Error */
+  .error-msg {
+    display: none;
+    background: #fff2f0;
+    color: #cf1322;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    margin-top: 12px;
+  }
+  .error-msg.show { display: block; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    color: rgba(255,255,255,0.7);
+    font-size: 12px;
+    padding: 16px 0 24px;
+  }
+
+  /* Install Banner */
+  .install-banner {
+    display: none;
+    background: #fff;
+    border-radius: 16px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+    animation: slideDown 0.35s ease;
+  }
+  .install-banner.show { display: block; }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .install-banner-content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #333;
+  }
+  .install-icon { font-size: 22px; }
+  .install-btn {
+    margin-left: auto;
+    padding: 8px 16px;
+    background: linear-gradient(135deg, #ff6b6b, #ff5e7a);
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .install-close {
+    background: none;
+    border: none;
+    font-size: 18px;
+    color: #999;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+
+  /* iOS Hint */
+  .ios-hint {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(0,0,0,0.4);
+    padding: 16px;
+    z-index: 999;
+    animation: slideUp 0.35s ease;
+  }
+  .ios-hint.show { display: block; }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(60px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .ios-hint-card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 20px;
+    text-align: center;
+    font-size: 15px;
+    line-height: 2;
+    color: #333;
+    box-shadow: 0 -4px 30px rgba(0,0,0,0.15);
+  }
+  .ios-hint-close {
+    margin-top: 12px;
+    padding: 10px 40px;
+    background: #007AFF;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div class="icon">📕</div>
+    <h1>小红书爆款文案生成器</h1>
+    <p>选择模板 → 输入主题 → 一键生成</p>
+  </div>
+
+  <!-- 安装横幅 (Android/Chrome) -->
+  <div class="install-banner" id="installBanner">
+    <div class="install-banner-content">
+      <span class="install-icon">📲</span>
+      <span>添加到桌面，随时随地用</span>
+      <button class="install-btn" id="installBtn">立即安装</button>
+      <button class="install-close" id="installClose">✕</button>
+    </div>
+  </div>
+
+  <!-- Form Card -->
+  <div class="card">
+    <!-- 模板选择 -->
+    <div class="form-group">
+      <label><span class="emoji">🎨</span>文案模板</label>
+      <div class="template-grid" id="templateGrid">
+        <button class="template-btn active" data-template="种草">🌿 种草文案</button>
+        <button class="template-btn" data-template="干货">📚 干货分享</button>
+        <button class="template-btn" data-template="好物推荐">💎 好物推荐</button>
+        <button class="template-btn" data-template="探店">📍 探店打卡</button>
+        <button class="template-btn" data-template="vlog">🎬 Vlog脚本</button>
+      </div>
+    </div>
+
+    <!-- 主题 -->
+    <div class="form-group">
+      <label><span class="emoji">🎯</span>主题/产品</label>
+      <input type="text" id="topic" placeholder="例如：夏季防晒霜、咖啡店探店、面试干货...">
+    </div>
+
+    <!-- 关键词 -->
+    <div class="form-group">
+      <label><span class="emoji">🔑</span>关键词（可选）</label>
+      <textarea id="keywords" placeholder="例如：清爽不油腻 SPF50 平价好用..."></textarea>
+    </div>
+
+    <!-- 目标受众 -->
+    <div class="form-group">
+      <label><span class="emoji">👤</span>目标受众（可选）</label>
+      <input type="text" id="audience" placeholder="例如：学生党、上班族、宝妈...">
+    </div>
+
+    <!-- 生成按钮 -->
+    <button class="generate-btn" id="generateBtn" onclick="generate()">
+      ✨ 一键生成文案
+    </button>
+
+    <!-- Loading -->
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <p style="margin-top:8px;">AI 正在为你创作...</p>
+    </div>
+
+    <!-- Error -->
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+  <!-- Result Card -->
+  <div class="result-card" id="resultCard">
+    <div class="result-header">
+      <h3>📝 生成结果</h3>
+      <button class="copy-btn" id="copyBtn" onclick="copyResult()">📋 一键复制</button>
+    </div>
+    <div class="result-content" id="resultContent"></div>
+  </div>
+
+  <!-- iOS 安装引导 -->
+  <div class="ios-hint" id="iosHint">
+    <div class="ios-hint-card">
+      <p>📲 <strong>添加到桌面</strong></p>
+      <p>点击下方 <span style="color:#007AFF;">分享按钮</span> → 选择 <span style="color:#007AFF;">"添加到主屏幕"</span></p>
+      <button class="ios-hint-close" id="iosHintClose">知道了</button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">AI 生成内容仅供参考 · 建议根据实际情况调整</div>
+</div>
+
+<script>
+let currentTemplate = '种草';
+let generatedText = '';
+let deferredPrompt = null;
+
+// ===== PWA 安装 =====
+
+// 检测是否为独立模式（已安装）
+const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+  || navigator.standalone
+  || window.matchMedia('(display-mode: fullscreen)').matches
+  || window.matchMedia('(display-mode: minimal-ui)').matches;
+
+// 注册 Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+
+// 监听安装事件 (Android/Chrome)
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!isStandalone) {
+    document.getElementById('installBanner').classList.add('show');
+  }
+});
+
+// 已安装后隐藏横幅
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('show');
+  document.getElementById('iosHint').classList.remove('show');
+});
+
+// 安装按钮
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const result = await deferredPrompt.userChoice;
+  if (result.outcome === 'accepted') {
+    document.getElementById('installBanner').classList.remove('show');
+  }
+  deferredPrompt = null;
+});
+
+// 关闭安装横幅
+document.getElementById('installClose').addEventListener('click', () => {
+  document.getElementById('installBanner').classList.remove('show');
+});
+
+// iOS 检测 & 引导 (iOS 不支持 beforeinstallprompt)
+const isIOS = /iphone|ipad|ipod/.test(navigator.userAgent.toLowerCase());
+if (isIOS && !isStandalone) {
+  setTimeout(() => {
+    document.getElementById('iosHint').classList.add('show');
+  }, 3000);
+}
+
+document.getElementById('iosHintClose').addEventListener('click', () => {
+  document.getElementById('iosHint').classList.remove('show');
+});
+
+// 独立模式下隐藏安装相关元素
+if (isStandalone) {
+  document.getElementById('installBanner').style.display = 'none';
+  document.getElementById('iosHint').style.display = 'none';
+}
+
+// ===== 文案生成 =====
+
+// 模板切换
+document.getElementById('templateGrid').addEventListener('click', e => {
+  if (e.target.classList.contains('template-btn')) {
+    document.querySelectorAll('.template-btn').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+    currentTemplate = e.target.dataset.template;
+  }
+});
+
+// Ctrl+Enter 触发生成
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    generate();
+  }
+});
+
+async function generate() {
+  const topic = document.getElementById('topic').value.trim();
+  const keywords = document.getElementById('keywords').value.trim();
+  const audience = document.getElementById('audience').value.trim();
+  const btn = document.getElementById('generateBtn');
+  const loading = document.getElementById('loading');
+  const errorMsg = document.getElementById('errorMsg');
+  const resultCard = document.getElementById('resultCard');
+
+  if (!topic) {
+    document.getElementById('topic').focus();
+    document.getElementById('topic').style.borderColor = '#ff4d4f';
+    document.getElementById('topic').style.transition = 'border-color 0.3s';
+    setTimeout(() => document.getElementById('topic').style.borderColor = '#f0f0f0', 1500);
+    showError('请输入主题或产品名称');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = '⏳ 生成中...';
+  loading.classList.add('show');
+  errorMsg.classList.remove('show');
+  resultCard.classList.remove('show');
+
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic, keywords, audience, template: currentTemplate })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || '生成失败');
+    }
+
+    generatedText = data.content;
+    document.getElementById('resultContent').textContent = generatedText;
+    resultCard.classList.add('show');
+    resultCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) {
+    showError(e.message || '网络错误，请稍后再试');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '✨ 一键生成文案';
+    loading.classList.remove('show');
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = '❌ ' + msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 4000);
+}
+
+function copyResult() {
+  if (!generatedText) return;
+  navigator.clipboard.writeText(generatedText).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✅ 已复制';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = '📋 一键复制';
+      btn.classList.remove('copied');
+    }, 2000);
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = generatedText;
+    ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = '✅ 已复制';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 一键复制'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+</script>
+</body>
+</html>
